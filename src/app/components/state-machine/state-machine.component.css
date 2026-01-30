@@ -1,33 +1,68 @@
+.workflow-container {
+  width: 100%;
+  height: 85vh;
+  overflow: auto; /* Required for scrollbars */
+  background: #fafafa;
+  border: 1px solid #ddd;
+  position: relative;
+}
+
+svg {
+  display: block;
+}
+
+.controls {
+  padding: 10px;
+  background: #eee;
+  display: flex;
+  gap: 10px;
+}
+
 .state-rect {
   fill: #fff4d1;
   stroke: #d4a373;
   stroke-width: 2px;
+  filter: drop-shadow(0px 2px 2px rgba(0, 0, 0, 0.1));
 }
+
 .state-rect-failed {
   fill: #ffebee;
   stroke: #e63946;
   stroke-width: 2px;
 }
+
 .state-circle {
   fill: white;
   stroke: #333;
   stroke-width: 2px;
 }
+
 .state-label {
   text-anchor: middle;
-  font-size: 12px;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  fill: #333;
+  pointer-events: none;
+}
+
+.event-text {
+  font-size: 9px;
+  fill: #666;
+  font-style: italic;
   font-weight: bold;
 }
-.state-label {
-  pointer-events: none; /* Allows hovering the edge behind the text */
-  user-select: none;
-}
 
-polyline {
+button {
   cursor: pointer;
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background: white;
+  font-family: sans-serif;
+  font-weight: 600;
 }
 
-text {
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  user-select: none;
+button:hover {
+  background: #f0f0f0;
 }

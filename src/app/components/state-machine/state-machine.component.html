@@ -1,9 +1,11 @@
-<div
-  class="workflow-container"
-  #container
-  style="width: 100%; height: 90vh; overflow: hidden; background: #fafafa"
->
-  <svg width="100%" height="100%">
+<div class="controls">
+  <button (click)="zoomIn()">Zoom In (+)</button>
+  <button (click)="zoomOut()">Zoom Out (-)</button>
+  <button (click)="resetZoom()">Reset / Fit to Screen</button>
+</div>
+
+<div class="workflow-container" #container>
+  <svg [attr.width]="svgWidth" [attr.height]="svgHeight">
     <defs>
       <marker
         id="arrow"
@@ -35,26 +37,34 @@
             hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#999'
           "
           [attr.stroke-width]="
-            hoveredTransitionId === trans.TRANSITION_ID ? '3' : '2'
+            hoveredTransitionId === trans.TRANSITION_ID ? '4' : '2'
           "
-          [style.transition]="'stroke 0.2s, stroke-width 0.2s'"
           marker-end="url(#arrow)"
+          style="transition: all 0.2s; cursor: pointer"
         />
-
         <text
           *ngIf="trans.EVENT"
           [attr.x]="getLabelPos(trans).x"
           [attr.y]="getLabelPos(trans).y"
           [attr.text-anchor]="getLabelPos(trans).anchor"
           [attr.fill]="
-            hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#666'
+            hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#444'
           "
-          style="font-size: 10px; font-weight: bold; pointer-events: none"
+          class="event-text"
         >
           {{ trans.EVENT }}
         </text>
       </g>
+
       <g *ngFor="let state of positionedStates">
+        <circle
+          *ngIf="state.type === 'start' || state.type === 'end'"
+          [attr.cx]="state.x"
+          [attr.cy]="state.y"
+          [attr.r]="CIRCLE_RADIUS"
+          class="state-circle"
+        />
+
         <rect
           *ngIf="state.type !== 'start' && state.type !== 'end'"
           [attr.x]="state.x! - RECT_WIDTH / 2"
@@ -64,18 +74,44 @@
           [attr.class]="
             state.type === 'failed' ? 'state-rect-failed' : 'state-rect'
           "
-          rx="5"
+          rx="8"
         />
-        <circle
-          *ngIf="state.type === 'start' || state.type === 'end'"
-          [attr.cx]="state.x"
-          [attr.cy]="state.y"
-          r="25"
-          class="state-circle"
-        />
+
+        <g
+          *ngIf="state.type !== 'start' && state.type !== 'end'"
+          [attr.transform]="
+            'translate(' +
+            (state.x! + RECT_WIDTH / 2 - 20) +
+            ',' +
+            (state.y! + RECT_HEIGHT / 2 - 15) +
+            ')'
+          "
+        >
+          <g
+            *ngFor="let marker of getStateLogicMarkers(state.id); let i = index"
+            [attr.transform]="'translate(' + i * -18 + ', 0)'"
+          >
+            <circle
+              r="7"
+              [attr.fill]="marker.color"
+              stroke="white"
+              stroke-width="1"
+            />
+            <text
+              dy="3"
+              text-anchor="middle"
+              fill="white"
+              style="font-size: 8px; font-weight: bold"
+            >
+              {{ marker.label }}
+            </text>
+            <title>{{ marker.title }}</title>
+          </g>
+        </g>
+
         <text
           [attr.x]="state.x"
-          [attr.y]="state.y"
+          [attr.y]="state.y! - 5"
           class="state-label"
           dominant-baseline="middle"
         >

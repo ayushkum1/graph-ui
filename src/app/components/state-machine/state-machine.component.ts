@@ -21,14 +21,16 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   transitions: Transition[] = [];
   zoomLevel: number = 1.0;
   hoveredTransitionId: number | null = null;
+  svgWidth: number = 0;
+  svgHeight: number = 0;
+
   // Layout Constants
   readonly RECT_WIDTH = 150;
   readonly RECT_HEIGHT = 60;
   readonly CIRCLE_RADIUS = 25;
   readonly H_GAP = 150;
-  readonly V_GAP = 120; // Distance between lanes
-  readonly MARGIN_LEFT = 100;
-  readonly CENTER_Y = 0; // We will adjust this via absMinY
+  readonly V_GAP = 120;
+  readonly MARGIN_LEFT = 80;
 
   constructor(private workflowService: WorkflowDataService) {}
 
@@ -39,13 +41,53 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit() {
-    setTimeout(() => this.zoomToFit(), 300);
+    // Initial centering and fitting
+    setTimeout(() => this.resetZoom(), 300);
   }
 
-  /**
-   * STEP 1: Generic Footprint Calculation
-   * Determines how many vertical lanes a node and its entire subtree require.
-   */
+  // --- CANVAS DIMENSION LOGIC ---
+  updateCanvasDimensions() {
+    if (this.positionedStates.length === 0) return;
+
+    // Find the maximum bounds of the graph
+    const maxX =
+      Math.max(...this.positionedStates.map((s) => s.x!)) + this.RECT_WIDTH;
+    const maxY =
+      Math.max(...this.positionedStates.map((s) => s.y!)) +
+      this.absMinY +
+      this.RECT_HEIGHT;
+
+    // Set SVG pixel size based on content * zoom to trigger container overflow
+    this.svgWidth = (maxX + 200) * this.zoomLevel;
+    this.svgHeight = (maxY + 200) * this.zoomLevel;
+  }
+
+  // --- ZOOM CONTROLS ---
+  zoomIn() {
+    this.zoomLevel = Math.min(this.zoomLevel + 0.1, 2);
+    this.updateCanvasDimensions();
+  }
+
+  zoomOut() {
+    this.zoomLevel = Math.max(this.zoomLevel - 0.1, 0.2);
+    this.updateCanvasDimensions();
+  }
+
+  resetZoom() {
+    if (!this.container) return;
+    const maxX =
+      Math.max(...this.positionedStates.map((s) => s.x!)) + this.RECT_WIDTH;
+    const maxY =
+      Math.max(...this.positionedStates.map((s) => s.y!)) + this.absMinY + 100;
+
+    const scaleX = (this.container.nativeElement.offsetWidth - 50) / maxX;
+    const scaleY = (this.container.nativeElement.offsetHeight - 50) / maxY;
+
+    this.zoomLevel = Math.min(scaleX, scaleY, 1.0);
+    this.updateCanvasDimensions();
+  }
+
+  // --- LAYOUT ENGINE ---
   getFootprint(
     stateId: number,
     states: State[],
@@ -64,12 +106,9 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
       (t) => states.find((s) => s.id === t.TARGET_STATE_ID)?.type === 'failed'
     );
 
-    // Height required for self + vertical failed states
     const selfRequired = 1 + failed.length;
-
     if (normal.length === 0) return selfRequired;
 
-    // Sum footprints of all normal outgoing branches (Forks)
     const branchesFootprint = normal
       .map((t) => this.getFootprint(t.TARGET_STATE_ID, states, visited))
       .reduce((a, b) => a + b, 0);
@@ -77,14 +116,10 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     return Math.max(selfRequired, branchesFootprint);
   }
 
-  /**
-   * STEP 2: Recursive Placement
-   */
   calculateLayout(states: State[]): void {
     const stateInfo = new Map<number, { col: number; lane: number }>();
     const footprints = new Map<number, number>();
 
-    // Pre-calculate all footprints
     states.forEach((s) =>
       footprints.set(s.id, this.getFootprint(s.id, states))
     );
@@ -103,12 +138,10 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
         (t) => states.find((s) => s.id === t.TARGET_STATE_ID)?.type === 'failed'
       );
 
-      // 1. Place Failed States (Directly below parent)
       failed.forEach((t, i) => {
         stateInfo.set(t.TARGET_STATE_ID, { col, lane: startLane + (i + 1) });
       });
 
-      // 2. Place Fork Branches (Separated by their reserved footprints)
       let currentLane = startLane;
       normal.forEach((t) => {
         const childSize = footprints.get(t.TARGET_STATE_ID) || 1;
@@ -120,7 +153,6 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     const startNode = states.find((s) => s.type === 'start') || states[0];
     placeNode(startNode.id, 0, 0);
 
-    // Coordinate Mapping
     this.positionedStates = states.map((s) => {
       const pos = stateInfo.get(s.id) || { col: 0, lane: 0 };
       return {
@@ -129,29 +161,17 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
           this.MARGIN_LEFT +
           pos.col * (this.RECT_WIDTH + this.H_GAP) +
           this.RECT_WIDTH / 2,
-        y: this.CENTER_Y + pos.lane * this.V_GAP,
-        rowIndex: pos.lane, // used for edge bowing
+        y: pos.lane * this.V_GAP,
+        rowIndex: pos.lane,
       };
     });
 
-    // STEP 3: Ensure the graph is visible (AbsMinY)
     const minY = Math.min(...this.positionedStates.map((s) => s.y!));
     this.absMinY = Math.abs(minY) + 100;
+    this.updateCanvasDimensions();
   }
 
-  getConnector(id: number, isSource: boolean, trans?: Transition) {
-    const s = this.positionedStates.find((st) => st.id === id);
-    if (!s) return { x: 0, y: 0 };
-    const offset = isSource ? this.RECT_WIDTH / 2 : -(this.RECT_WIDTH / 2);
-    const cOffset = isSource ? this.CIRCLE_RADIUS : -this.CIRCLE_RADIUS;
-
-    return {
-      x:
-        s.type === 'start' || s.type === 'end' ? s.x! + cOffset : s.x! + offset,
-      y: s.y!,
-    };
-  }
-
+  // --- PATHING & MARKERS ---
   getOrthogonalPath(trans: Transition): string {
     const s = this.positionedStates.find(
       (st) => st.id === trans.SOURCE_STATE_ID
@@ -161,35 +181,22 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     );
     if (!s || !t) return '';
 
-    // Same Column (Vertical Failed State Loops)
     if (Math.abs(s.x! - t.x!) < 5) {
       const laneDiff = Math.abs((t.rowIndex || 0) - (s.rowIndex || 0));
-      const bow = 70 + laneDiff * 25; // Incremental bow ensures no overlap
-      const isFailed = t.type === 'failed';
-      const side = isFailed ? -bow : bow;
-
+      const bow = 70 + laneDiff * 25;
+      const side = t.type === 'failed' ? -bow : bow;
       const startX =
         s.x! + (side > 0 ? this.RECT_WIDTH / 2 : -this.RECT_WIDTH / 2);
       const xMid = s.x! + side;
       return `${startX},${s.y} ${xMid},${s.y} ${xMid},${t.y} ${startX},${t.y}`;
     }
 
-    // Normal Orthogonal Path
-    const start = this.getConnector(trans.SOURCE_STATE_ID, true, trans);
-    const end = this.getConnector(trans.TARGET_STATE_ID, false, trans);
-    const midX = (start.x + end.x) / 2;
-    return `${start.x},${start.y} ${midX},${start.y} ${midX},${end.y} ${end.x},${end.y}`;
-  }
-
-  zoomToFit() {
-    if (!this.container || this.positionedStates.length === 0) return;
-    const maxX = Math.max(...this.positionedStates.map((s) => s.x!)) + 200;
-    const maxY =
-      Math.max(...this.positionedStates.map((s) => s.y!)) + this.absMinY + 200;
-
-    const scaleX = this.container.nativeElement.offsetWidth / maxX;
-    const scaleY = this.container.nativeElement.offsetHeight / maxY;
-    this.zoomLevel = Math.min(scaleX, scaleY, 1.0);
+    const startX =
+      s.x! + (s.type === 'start' ? this.CIRCLE_RADIUS : this.RECT_WIDTH / 2);
+    const endX =
+      t.x! - (t.type === 'end' ? this.CIRCLE_RADIUS : this.RECT_WIDTH / 2);
+    const midX = (startX + endX) / 2;
+    return `${startX},${s.y} ${midX},${s.y} ${midX},${t.y} ${endX},${t.y}`;
   }
 
   getLabelPos(trans: Transition) {
@@ -199,32 +206,40 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     const t = this.positionedStates.find(
       (st) => st.id === trans.TARGET_STATE_ID
     );
-    if (!s || !t) return { x: 0, y: 0 };
+    if (!s || !t) return { x: 0, y: 0, anchor: 'middle' };
 
-    // Vertical Loop Case
     if (Math.abs(s.x! - t.x!) < 5) {
       const laneDiff = Math.abs((t.rowIndex || 0) - (s.rowIndex || 0));
       const bow = 70 + laneDiff * 25;
       const isFailed = t.type === 'failed';
-      const side = isFailed ? -bow : bow;
-
-      // Place label on the outer edge of the bow
       return {
-        x: s.x! + side + (isFailed ? -10 : 10),
+        x: s.x! + (isFailed ? -bow - 10 : bow + 10),
         y: (s.y! + t.y!) / 2,
         anchor: isFailed ? 'end' : 'start',
       };
     }
-
-    // Horizontal Orthogonal Case
-    const startX = s.x! + this.RECT_WIDTH / 2;
-    const endX = t.x! - this.RECT_WIDTH / 2;
-    const midX = (startX + endX) / 2;
-
     return {
-      x: midX,
+      x: (s.x! + t.x!) / 2,
       y: (s.y! + t.y!) / 2 - 10,
       anchor: 'middle',
     };
+  }
+
+  getStateLogicMarkers(stateId: number) {
+    const outgoing = this.transitions.filter(
+      (t) => t.SOURCE_STATE_ID === stateId
+    );
+    const markers = [];
+    if (outgoing.some((t) => t.APPLY_GUARD))
+      markers.push({ label: 'G', color: '#f59e0b', title: 'Has Guard Logic' });
+    if (outgoing.some((t) => t.APPLY_ACTION))
+      markers.push({ label: 'A', color: '#3b82f6', title: 'Has Action Logic' });
+    if (outgoing.some((t) => t.APPLY_ACTIVITY))
+      markers.push({
+        label: '⚙',
+        color: '#8b5cf6',
+        title: 'Has Activity Logic',
+      });
+    return markers;
   }
 }
