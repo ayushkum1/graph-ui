@@ -29,11 +29,11 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   isModalOpen = false;
   selectedSubWorkflowId: number | null = null;
   // Layout Constants
-  readonly RECT_WIDTH = 150;
-  readonly RECT_HEIGHT = 60;
-  readonly CIRCLE_RADIUS = 35;
-  readonly H_GAP = 150;
-  readonly V_GAP = 120;
+  readonly RECT_WIDTH = 180;
+  readonly RECT_HEIGHT = 80;
+  readonly CIRCLE_RADIUS = 45;
+  readonly H_GAP = 250;
+  readonly V_GAP = 150;
   readonly MARGIN_LEFT = 80;
 
   constructor(private workflowService: WorkflowDataService) {}
@@ -205,22 +205,43 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     );
     if (!s || !t) return '';
 
+    // Calculate unique offsets to "spread" the lines vertically
+    const sourceOffset = ((trans.TRANSITION_ID % 5) - 2) * 10;
+    const targetOffset = ((trans.TRANSITION_ID % 3) - 1) * 10;
+
+    const startY = s.y! + sourceOffset;
+    const endY = t.y! + targetOffset;
+
+    // Handle Vertical / Bowed paths (Same-column transitions)
     if (Math.abs(s.x! - t.x!) < 5) {
       const laneDiff = Math.abs((t.rowIndex || 0) - (s.rowIndex || 0));
-      const bow = 70 + laneDiff * 25;
+      const bow = 90 + laneDiff * 35;
       const side = t.type === 'failed' ? -bow : bow;
       const startX =
         s.x! + (side > 0 ? this.RECT_WIDTH / 2 : -this.RECT_WIDTH / 2);
-      const xMid = s.x! + side;
-      return `${startX},${s.y} ${xMid},${s.y} ${xMid},${t.y} ${startX},${t.y}`;
+      const xMid = s.x! + side + (trans.TRANSITION_ID % 20);
+      return `${startX},${startY} ${xMid},${startY} ${xMid},${endY} ${startX},${endY}`;
     }
 
+    // Handle Horizontal paths (Forward and Backward)
+    // Determine if we are going Forward (Left-to-Right) or Backward (Right-to-Left)
+    const isForward = t.x! > s.x!;
+
+    // If moving forward, start from the right side. If backward, start from the left side.
     const startX =
-      s.x! + (s.type === 'start' ? this.CIRCLE_RADIUS : this.RECT_WIDTH / 2);
+      s.x! +
+      (isForward ? 1 : -1) *
+        (s.type === 'start' ? this.CIRCLE_RADIUS : this.RECT_WIDTH / 2);
+
+    // If moving forward, enter the left side. If backward, enter the right side.
     const endX =
-      t.x! - (t.type === 'end' ? this.CIRCLE_RADIUS : this.RECT_WIDTH / 2);
-    const midX = (startX + endX) / 2;
-    return `${startX},${s.y} ${midX},${s.y} ${midX},${t.y} ${endX},${t.y}`;
+      t.x! +
+      (isForward ? -1 : 1) *
+        (t.type === 'end' ? this.CIRCLE_RADIUS : this.RECT_WIDTH / 2);
+
+    const midX = (startX + endX) / 2 + ((trans.TRANSITION_ID % 30) - 15);
+
+    return `${startX},${startY} ${midX},${startY} ${midX},${endY} ${endX},${endY}`;
   }
 
   getLabelPos(trans: Transition) {
@@ -234,7 +255,7 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
 
     if (Math.abs(s.x! - t.x!) < 5) {
       const laneDiff = Math.abs((t.rowIndex || 0) - (s.rowIndex || 0));
-      const bow = 70 + laneDiff * 25;
+      const bow = 60 + laneDiff * 25;
       const isFailed = t.type === 'failed';
       return {
         x: s.x! + (isFailed ? -bow - 10 : bow + 10),
@@ -292,5 +313,10 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     return this.transitions.some(
       (t) => t.SOURCE_STATE_ID === state.id && t.APPLY_JUNCTION === 1
     );
+  }
+  getEndPadding(state: State): number {
+    if (state.type === 'start' || state.type === 'end')
+      return this.CIRCLE_RADIUS;
+    return this.RECT_WIDTH / 2 + 5; // 5px buffer for the arrow marker
   }
 }
