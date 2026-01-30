@@ -1,7 +1,7 @@
 <div class="controls">
   <button (click)="zoomIn()">Zoom In (+)</button>
   <button (click)="zoomOut()">Zoom Out (-)</button>
-  <button (click)="resetZoom()">Reset / Fit to Screen</button>
+  <button (click)="resetZoom()">Reset / Fit</button>
 </div>
 
 <div class="workflow-container" #container>
@@ -40,16 +40,12 @@
             hoveredTransitionId === trans.TRANSITION_ID ? '4' : '2'
           "
           marker-end="url(#arrow)"
-          style="transition: all 0.2s; cursor: pointer"
         />
         <text
           *ngIf="trans.EVENT"
           [attr.x]="getLabelPos(trans).x"
           [attr.y]="getLabelPos(trans).y"
           [attr.text-anchor]="getLabelPos(trans).anchor"
-          [attr.fill]="
-            hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#444'
-          "
           class="event-text"
         >
           {{ trans.EVENT }}
@@ -64,7 +60,6 @@
           [attr.r]="CIRCLE_RADIUS"
           class="state-circle"
         />
-
         <rect
           *ngIf="state.type !== 'start' && state.type !== 'end'"
           [attr.x]="state.x! - RECT_WIDTH / 2"
@@ -105,8 +100,26 @@
             >
               {{ marker.label }}
             </text>
-            <title>{{ marker.title }}</title>
           </g>
+        </g>
+
+        <g
+          *ngIf="state.sub_workflow_id"
+          class="sub-workflow-btn"
+          (click)="openSubWorkflow(state.sub_workflow_id)"
+          [attr.transform]="
+            'translate(' + state.x + ',' + (state.y! + RECT_HEIGHT / 2) + ')'
+          "
+        >
+          <circle r="10" fill="#22c55e" stroke="white" stroke-width="2" />
+          <text
+            dy="4"
+            text-anchor="middle"
+            fill="white"
+            style="font-size: 14px; font-weight: bold"
+          >
+            +
+          </text>
         </g>
 
         <text
@@ -120,4 +133,18 @@
       </g>
     </g>
   </svg>
+</div>
+
+<div class="modal-backdrop" *ngIf="isModalOpen" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Sub-Workflow Detail</h3>
+      <button (click)="closeModal()" class="close-x">✕</button>
+    </div>
+    <div class="modal-body">
+      <app-state-machine
+        [subWorkflowId]="selectedSubWorkflowId"
+      ></app-state-machine>
+    </div>
+  </div>
 </div>

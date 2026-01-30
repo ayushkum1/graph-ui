@@ -4,6 +4,8 @@ import {
   OnInit,
   ViewChild,
   AfterViewInit,
+  Input,
+  SimpleChanges,
 } from '@angular/core';
 import { State, Transition } from '../../models/graph.model';
 import { WorkflowDataService } from 'src/app/services/workflow-data.service';
@@ -23,7 +25,9 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   hoveredTransitionId: number | null = null;
   svgWidth: number = 0;
   svgHeight: number = 0;
-
+  @Input() subWorkflowId: number | null = null;
+  isModalOpen = false;
+  selectedSubWorkflowId: number | null = null;
   // Layout Constants
   readonly RECT_WIDTH = 150;
   readonly RECT_HEIGHT = 60;
@@ -35,9 +39,29 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   constructor(private workflowService: WorkflowDataService) {}
 
   ngOnInit(): void {
-    const data = this.workflowService.getWorkflow();
+    this.loadGraph();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['subWorkflowId'] && !changes['subWorkflowId'].firstChange) {
+      this.loadGraph();
+    }
+  }
+
+  loadGraph() {
+    // Determine which ID to use: the input from parent, or default to 1
+    console.log('this.selectedSubWorkflowId', this.selectedSubWorkflowId);
+    const idToFetch = this.subWorkflowId || this.selectedSubWorkflowId || 1;
+
+    console.log('Fetching Workflow ID:', idToFetch);
+
+    const data = this.workflowService.getWorkflow(idToFetch);
+
     this.transitions = data.transitions;
-    this.calculateLayout(data.rawStates);
+    // Ensure we use data.rawStates or data.states based on your service structure
+    this.calculateLayout(data.states || data.states);
+
+    setTimeout(() => this.resetZoom(), 100);
   }
 
   ngAfterViewInit() {
@@ -241,5 +265,23 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
         title: 'Has Activity Logic',
       });
     return markers;
+  }
+
+  openSubWorkflow(id: number | undefined) {
+    console.log('ID: ', id);
+    if (id) {
+      this.selectedSubWorkflowId = id;
+      console.log(
+        'this.selectedSubWorkflowId(openSubWorkflow): ',
+        this.selectedSubWorkflowId
+      );
+      this.isModalOpen = true;
+    }
+  }
+
+  closeModal() {
+    console.log('inside close modal');
+    this.isModalOpen = false;
+    this.selectedSubWorkflowId = null;
   }
 }
