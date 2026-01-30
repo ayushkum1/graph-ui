@@ -31,7 +31,7 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   // Layout Constants
   readonly RECT_WIDTH = 150;
   readonly RECT_HEIGHT = 60;
-  readonly CIRCLE_RADIUS = 25;
+  readonly CIRCLE_RADIUS = 35;
   readonly H_GAP = 150;
   readonly V_GAP = 120;
   readonly MARGIN_LEFT = 80;
@@ -51,7 +51,7 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   loadGraph() {
     // Determine which ID to use: the input from parent, or default to 1
     console.log('this.selectedSubWorkflowId', this.selectedSubWorkflowId);
-    const idToFetch = this.subWorkflowId || this.selectedSubWorkflowId || 1;
+    const idToFetch = this.subWorkflowId || this.selectedSubWorkflowId || 9;
 
     console.log('Fetching Workflow ID:', idToFetch);
 
@@ -243,7 +243,7 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
       };
     }
     return {
-      x: (s.x! + t.x!) / 2,
+      x: (s.x! + t.x!) / 2 - 20,
       y: (s.y! + t.y!) / 2 - 10,
       anchor: 'middle',
     };
@@ -283,5 +283,14 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     console.log('inside close modal');
     this.isModalOpen = false;
     this.selectedSubWorkflowId = null;
+  }
+
+  isJunction(state: State): boolean {
+    if (state.type === 'junction') return true;
+
+    // Check if any outgoing transition from this state has APPLY_JUNCTION = 1
+    return this.transitions.some(
+      (t) => t.SOURCE_STATE_ID === state.id && t.APPLY_JUNCTION === 1
+    );
   }
 }

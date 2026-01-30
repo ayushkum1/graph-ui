@@ -29,6 +29,7 @@
         *ngFor="let trans of transitions"
         (mouseenter)="hoveredTransitionId = trans.TRANSITION_ID"
         (mouseleave)="hoveredTransitionId = null"
+        class="transition-group"
       >
         <polyline
           [attr.points]="getOrthogonalPath(trans)"
@@ -40,13 +41,19 @@
             hoveredTransitionId === trans.TRANSITION_ID ? '4' : '2'
           "
           marker-end="url(#arrow)"
+          class="edge-line"
         />
+
         <text
           *ngIf="trans.EVENT"
           [attr.x]="getLabelPos(trans).x"
           [attr.y]="getLabelPos(trans).y"
           [attr.text-anchor]="getLabelPos(trans).anchor"
-          class="event-text"
+          [attr.class]="
+            hoveredTransitionId === trans.TRANSITION_ID
+              ? 'event-text event-text-highlighted'
+              : 'event-text'
+          "
         >
           {{ trans.EVENT }}
         </text>
@@ -58,8 +65,25 @@
           [attr.cx]="state.x"
           [attr.cy]="state.y"
           [attr.r]="CIRCLE_RADIUS"
-          class="state-circle"
+          [attr.class]="
+            state.type === 'start'
+              ? 'state-circle state-start'
+              : 'state-circle state-end'
+          "
         />
+
+        <text
+          [attr.x]="state.x"
+          [attr.y]="state.y! - 5"
+          [attr.class]="
+            state.type === 'start' || state.type === 'end'
+              ? 'state-label state-label-bold'
+              : 'state-label'
+          "
+          dominant-baseline="middle"
+        >
+          {{ state.name }}
+        </text>
         <rect
           *ngIf="state.type !== 'start' && state.type !== 'end'"
           [attr.x]="state.x! - RECT_WIDTH / 2"
@@ -67,7 +91,11 @@
           [attr.width]="RECT_WIDTH"
           [attr.height]="RECT_HEIGHT"
           [attr.class]="
-            state.type === 'failed' ? 'state-rect-failed' : 'state-rect'
+            state.type === 'failed'
+              ? 'state-rect-failed'
+              : isJunction(state)
+              ? 'state-rect-junction'
+              : 'state-rect'
           "
           rx="8"
         />
