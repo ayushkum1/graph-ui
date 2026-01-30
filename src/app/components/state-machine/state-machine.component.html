@@ -1,78 +1,87 @@
-<div class="workflow-container">
-  <div class="zoom-controls">
-    <button (click)="handleZoom(0.1)">Zoom In (+)</button>
-    <button (click)="handleZoom(-0.1)">Zoom Out (-)</button>
-    <button (click)="zoomToFit()">Fit Screen</button>
-    <span>{{ (zoomLevel * 100).toFixed(0) }}%</span>
-  </div>
-
-  <div class="scroll-canvas" #container>
-    <svg width="3000" height="1000">
-      <defs>
-        <marker
-          id="arrow"
-          markerWidth="10"
-          markerHeight="7"
-          refX="10"
-          refY="3.5"
-          orient="auto"
-        >
-          <polygon points="0 0, 10 3.5, 0 7" fill="#8b7355" />
-        </marker>
-      </defs>
-
-      <g
-        [attr.transform]="'scale(' + zoomLevel + ')'"
-        style="transition: transform 0.2s ease-out"
+<div
+  class="workflow-container"
+  #container
+  style="width: 100%; height: 90vh; overflow: hidden; background: #fafafa"
+>
+  <svg width="100%" height="100%">
+    <defs>
+      <marker
+        id="arrow"
+        viewBox="0 0 10 10"
+        refX="10"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
       >
-        <g *ngFor="let trans of transitions">
-          <polyline
-            [attr.points]="getOrthogonalPath(trans)"
-            class="edge-line"
-            marker-end="url(#arrow)"
-          />
-          <g *ngIf="trans.EVENT">
-            <rect
-              [attr.x]="getLabelPos(trans).x - 25"
-              [attr.y]="getLabelPos(trans).y - 8"
-              width="50"
-              height="16"
-              fill="white"
-              fill-opacity="0.9"
-              rx="2"
-            />
-            <text
-              [attr.x]="getLabelPos(trans).x"
-              [attr.y]="getLabelPos(trans).y + 4"
-              class="event-label"
-            >
-              {{ trans.EVENT }}
-            </text>
-          </g>
-        </g>
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#666" />
+      </marker>
+    </defs>
 
-        <g *ngFor="let state of positionedStates">
-          <circle
-            *ngIf="state.type === 'start' || state.type === 'end'"
-            [attr.cx]="state.x"
-            [attr.cy]="state.y"
-            [attr.r]="CIRCLE_RADIUS"
-            class="state-circle"
-          />
-          <rect
-            *ngIf="state.type === 'normal'"
-            [attr.x]="state.x! - RECT_WIDTH / 2"
-            [attr.y]="state.y! - RECT_HEIGHT / 2"
-            [attr.width]="RECT_WIDTH"
-            [attr.height]="RECT_HEIGHT"
-            rx="8"
-            class="state-rect"
-          />
-          <text [attr.x]="state.x" [attr.y]="state.y! + 5" class="state-label">
-            {{ state.name }}
-          </text>
-        </g>
+    <g
+      [attr.transform]="
+        'scale(' + zoomLevel + ') translate(0, ' + absMinY + ')'
+      "
+    >
+      <g
+        *ngFor="let trans of transitions"
+        (mouseenter)="hoveredTransitionId = trans.TRANSITION_ID"
+        (mouseleave)="hoveredTransitionId = null"
+      >
+        <polyline
+          [attr.points]="getOrthogonalPath(trans)"
+          fill="none"
+          [attr.stroke]="
+            hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#999'
+          "
+          [attr.stroke-width]="
+            hoveredTransitionId === trans.TRANSITION_ID ? '3' : '2'
+          "
+          [style.transition]="'stroke 0.2s, stroke-width 0.2s'"
+          marker-end="url(#arrow)"
+        />
+
+        <text
+          *ngIf="trans.EVENT"
+          [attr.x]="getLabelPos(trans).x"
+          [attr.y]="getLabelPos(trans).y"
+          [attr.text-anchor]="getLabelPos(trans).anchor"
+          [attr.fill]="
+            hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#666'
+          "
+          style="font-size: 10px; font-weight: bold; pointer-events: none"
+        >
+          {{ trans.EVENT }}
+        </text>
       </g>
-    </svg>
-  </div>
+      <g *ngFor="let state of positionedStates">
+        <rect
+          *ngIf="state.type !== 'start' && state.type !== 'end'"
+          [attr.x]="state.x! - RECT_WIDTH / 2"
+          [attr.y]="state.y! - RECT_HEIGHT / 2"
+          [attr.width]="RECT_WIDTH"
+          [attr.height]="RECT_HEIGHT"
+          [attr.class]="
+            state.type === 'failed' ? 'state-rect-failed' : 'state-rect'
+          "
+          rx="5"
+        />
+        <circle
+          *ngIf="state.type === 'start' || state.type === 'end'"
+          [attr.cx]="state.x"
+          [attr.cy]="state.y"
+          r="25"
+          class="state-circle"
+        />
+        <text
+          [attr.x]="state.x"
+          [attr.y]="state.y"
+          class="state-label"
+          dominant-baseline="middle"
+        >
+          {{ state.name }}
+        </text>
+      </g>
+    </g>
+  </svg>
 </div>

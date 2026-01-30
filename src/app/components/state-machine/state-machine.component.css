@@ -1,9 +1,3 @@
-.canvas-wrapper {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  background: #fafafa;
-}
 .state-rect {
   fill: #fff4d1;
   stroke: #d4a373;
@@ -17,31 +11,23 @@
 .state-circle {
   fill: white;
   stroke: #333;
-  stroke-width: 2.5px;
+  stroke-width: 2px;
 }
 .state-label {
   text-anchor: middle;
-  font-family: sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: bold;
-  fill: #5d4037;
 }
-.edge-line {
-  stroke: #8b7355;
-  stroke-width: 2;
-  fill: none;
-  stroke-linejoin: round;
+.state-label {
+  pointer-events: none; /* Allows hovering the edge behind the text */
+  user-select: none;
 }
-.edge-line-failed {
-  stroke: #e63946;
-  stroke-width: 2;
-  fill: none;
-  stroke-dasharray: 4;
+
+polyline {
+  cursor: pointer;
 }
-.event-label {
-  text-anchor: middle;
-  font-size: 10px;
-  fill: #795548;
-  font-weight: 500;
-  pointer-events: none;
+
+text {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  user-select: none;
 }
