@@ -27,7 +27,10 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   svgHeight: number = 0;
   @Input() subWorkflowId: number | null = null;
   isModalOpen = false;
+  isLogicModalOpen = false;
   selectedSubWorkflowId: number | null = null;
+  selectedLogicMarker: any = null;
+  hoveredStateId: number | null = null;
   // Layout Constants
   readonly RECT_WIDTH = 180;
   readonly RECT_HEIGHT = 80;
@@ -270,24 +273,6 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     };
   }
 
-  getStateLogicMarkers(stateId: number) {
-    const outgoing = this.transitions.filter(
-      (t) => t.SOURCE_STATE_ID === stateId
-    );
-    const markers = [];
-    if (outgoing.some((t) => t.APPLY_GUARD))
-      markers.push({ label: 'G', color: '#f59e0b', title: 'Has Guard Logic' });
-    if (outgoing.some((t) => t.APPLY_ACTION))
-      markers.push({ label: 'A', color: '#3b82f6', title: 'Has Action Logic' });
-    if (outgoing.some((t) => t.APPLY_ACTIVITY))
-      markers.push({
-        label: '⚙',
-        color: '#8b5cf6',
-        title: 'Has Activity Logic',
-      });
-    return markers;
-  }
-
   openSubWorkflow(id: number | undefined) {
     console.log('ID: ', id);
     if (id) {
@@ -318,5 +303,88 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     if (state.type === 'start' || state.type === 'end')
       return this.CIRCLE_RADIUS;
     return this.RECT_WIDTH / 2 + 5; // 5px buffer for the arrow marker
+  }
+
+  getStateLogicMarkers(stateId: number) {
+    const outgoing = this.transitions.filter(
+      (t) => t.SOURCE_STATE_ID === stateId
+    );
+    const markers = [];
+
+    if (outgoing.some((t) => t.APPLY_GUARD)) {
+      markers.push({
+        type: 'guard',
+        color: '#f59e0b',
+        title: 'Security Guard',
+        details:
+          'A validation logic is applied here to permit or deny the transition.',
+      });
+    }
+    if (outgoing.some((t) => t.APPLY_ACTION)) {
+      markers.push({
+        type: 'action',
+        color: '#3b82f6',
+        title: 'Action Settings',
+        details:
+          'Automated system configuration or data updates occur during this phase.',
+      });
+    }
+    if (outgoing.some((t) => t.APPLY_ACTIVITY)) {
+      markers.push({
+        type: 'activity',
+        color: '#8b5cf6',
+        title: 'Person/Manual Activity',
+        details:
+          'This step requires manual intervention or a human-task completion.',
+      });
+    }
+    return markers;
+  }
+
+  openLogicDetails(event: MouseEvent, marker: any, state: State) {
+    event.stopPropagation(); // Prevent triggering state clicks
+    this.selectedLogicMarker = { ...marker, stateName: state.name };
+    this.isLogicModalOpen = true;
+  }
+
+  isTransitionHighlighted(trans: Transition): boolean {
+    return (
+      this.hoveredTransitionId === trans.TRANSITION_ID ||
+      this.hoveredStateId === trans.SOURCE_STATE_ID
+    );
+  }
+  isTransitionActive(trans: Transition): boolean {
+    return (
+      this.hoveredTransitionId === trans.TRANSITION_ID ||
+      this.hoveredStateId === trans.SOURCE_STATE_ID
+    );
+  }
+  isEdgeActive(trans: Transition): boolean {
+    return (
+      this.hoveredTransitionId === trans.TRANSITION_ID ||
+      this.hoveredStateId === trans.SOURCE_STATE_ID ||
+      this.hoveredStateId === trans.TARGET_STATE_ID
+    );
+  }
+  getEdgeColor(trans: Transition): string {
+    if (this.hoveredTransitionId === trans.TRANSITION_ID) {
+      return '#e63946'; // Bright Red when hovering directly on the edge
+    }
+    if (
+      this.hoveredStateId === trans.SOURCE_STATE_ID ||
+      this.hoveredStateId === trans.TARGET_STATE_ID
+    ) {
+      return '#3b82f6'; // Bright Blue (or your choice) when highlighting from state
+    }
+    return '#999'; // Default Gray
+  }
+
+  // Helper to determine the thickness
+  getEdgeWidth(trans: Transition): string {
+    return this.hoveredTransitionId === trans.TRANSITION_ID ||
+      this.hoveredStateId === trans.SOURCE_STATE_ID ||
+      this.hoveredStateId === trans.TARGET_STATE_ID
+      ? '4'
+      : '2';
   }
 }

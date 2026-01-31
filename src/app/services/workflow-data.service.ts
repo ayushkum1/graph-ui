@@ -345,7 +345,7 @@ export class WorkflowDataService {
           APPLY_JUNCTION: 0,
           JUNCTION_INDEX: 0,
           APPLY_JOIN: 0,
-          APPLY_ACTIVITY: 0,
+          APPLY_ACTIVITY: 1,
         },
         {
           TRANSITION_ID: 133,

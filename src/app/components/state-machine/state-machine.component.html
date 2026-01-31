@@ -27,37 +27,32 @@
         *ngFor="let trans of transitions"
         (mouseenter)="hoveredTransitionId = trans.TRANSITION_ID"
         (mouseleave)="hoveredTransitionId = null"
-        class="transition-group"
       >
         <polyline
           [attr.points]="getOrthogonalPath(trans)"
           fill="none"
-          [attr.stroke]="
-            hoveredTransitionId === trans.TRANSITION_ID ? '#e63946' : '#999'
-          "
-          [attr.stroke-width]="
-            hoveredTransitionId === trans.TRANSITION_ID ? '4' : '2'
-          "
+          [attr.stroke]="getEdgeColor(trans)"
+          [attr.stroke-width]="getEdgeWidth(trans)"
           marker-end="url(#arrow)"
           class="edge-line"
         />
-
         <text
           *ngIf="trans.EVENT"
           [attr.x]="getLabelPos(trans).x"
           [attr.y]="getLabelPos(trans).y"
           [attr.text-anchor]="getLabelPos(trans).anchor"
-          [attr.class]="
-            hoveredTransitionId === trans.TRANSITION_ID
-              ? 'event-text event-text-highlighted'
-              : 'event-text'
-          "
+          [class.event-text-highlighted]="isEdgeActive(trans)"
+          class="event-text"
         >
           {{ trans.EVENT }}
         </text>
       </g>
 
-      <g *ngFor="let state of positionedStates">
+      <g
+        *ngFor="let state of positionedStates"
+        (mouseenter)="hoveredStateId = state.id"
+        (mouseleave)="hoveredStateId = null"
+      >
         <circle
           *ngIf="state.type === 'start' || state.type === 'end'"
           [attr.cx]="state.x"
@@ -70,18 +65,6 @@
           "
         />
 
-        <text
-          [attr.x]="state.x"
-          [attr.y]="state.y! - 5"
-          [attr.class]="
-            state.type === 'start' || state.type === 'end'
-              ? 'state-label state-label-bold'
-              : 'state-label'
-          "
-          dominant-baseline="middle"
-        >
-          {{ state.name }}
-        </text>
         <rect
           *ngIf="state.type !== 'start' && state.type !== 'end'"
           [attr.x]="state.x! - RECT_WIDTH / 2"
@@ -98,33 +81,49 @@
           rx="8"
         />
 
+        <text
+          [attr.x]="state.x"
+          [attr.y]="state.y! - 5"
+          class="state-label"
+          dominant-baseline="middle"
+        >
+          {{ state.name }}
+        </text>
+
         <g
           *ngIf="state.type !== 'start' && state.type !== 'end'"
           [attr.transform]="
             'translate(' +
-            (state.x! + RECT_WIDTH / 2 - 20) +
+            (state.x! + RECT_WIDTH / 2 - 25) +
             ',' +
-            (state.y! + RECT_HEIGHT / 2 - 15) +
+            (state.y! + RECT_HEIGHT / 2 - 20) +
             ')'
           "
         >
           <g
             *ngFor="let marker of getStateLogicMarkers(state.id); let i = index"
-            [attr.transform]="'translate(' + i * -18 + ', 0)'"
+            [attr.transform]="'translate(' + i * -35 + ', 0)'"
+            class="logic-marker"
+            (click)="openLogicDetails($event, marker, state)"
           >
             <circle
-              r="7"
+              r="14"
               [attr.fill]="marker.color"
               stroke="white"
-              stroke-width="1"
+              stroke-width="2"
             />
+            <text *ngIf="marker.type === 'action'" dy="5" class="material-icon">
+              ⚙
+            </text>
+            <text *ngIf="marker.type === 'guard'" dy="5" class="material-icon">
+              🛡
+            </text>
             <text
-              dy="3"
-              text-anchor="middle"
-              fill="white"
-              style="font-size: 8px; font-weight: bold"
+              *ngIf="marker.type === 'activity'"
+              dy="5"
+              class="material-icon"
             >
-              {{ marker.label }}
+              👤
             </text>
           </g>
         </g>
@@ -147,30 +146,7 @@
             +
           </text>
         </g>
-
-        <text
-          [attr.x]="state.x"
-          [attr.y]="state.y! - 5"
-          class="state-label"
-          dominant-baseline="middle"
-        >
-          {{ state.name }}
-        </text>
       </g>
     </g>
   </svg>
-</div>
-
-<div class="modal-backdrop" *ngIf="isModalOpen" (click)="closeModal()">
-  <div class="modal-content" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h3>Sub-Workflow Detail</h3>
-      <button (click)="closeModal()" class="close-x">✕</button>
-    </div>
-    <div class="modal-body">
-      <app-state-machine
-        [subWorkflowId]="selectedSubWorkflowId"
-      ></app-state-machine>
-    </div>
-  </div>
 </div>
