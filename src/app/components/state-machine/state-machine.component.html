@@ -186,3 +186,36 @@
     </g>
   </svg>
 </div>
+<div class="modal-backdrop" *ngIf="isModalOpen" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Sub-Workflow Detail (ID: {{ selectedSubWorkflowId }})</h3>
+      <button (click)="closeModal()" class="close-x">✕</button>
+    </div>
+    <div class="modal-body">
+      <app-state-machine
+        *ngIf="selectedSubWorkflowId"
+        [subWorkflowId]="selectedSubWorkflowId"
+      ></app-state-machine>
+    </div>
+  </div>
+</div>
+<div
+  class="logic-modal"
+  *ngIf="isLogicModalOpen"
+  (click)="isLogicModalOpen = false"
+>
+  <div class="logic-modal-content" (click)="$event.stopPropagation()">
+    <div
+      class="logic-modal-header"
+      [style.background-color]="selectedLogicMarker?.color"
+    >
+      <span>{{ selectedLogicMarker?.title }}</span>
+      <button (click)="isLogicModalOpen = false" class="close-x">×</button>
+    </div>
+    <div class="logic-modal-body">
+      <p><strong>State:</strong> {{ selectedLogicMarker?.stateName }}</p>
+      <p>{{ selectedLogicMarker?.details }}</p>
+    </div>
+  </div>
+</div>
