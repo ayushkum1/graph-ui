@@ -31,6 +31,7 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
   selectedSubWorkflowId: number | null = null;
   selectedLogicMarker: any = null;
   hoveredStateId: number | null = null;
+  currentStateId: number | null = null;
   // Layout Constants
   readonly RECT_WIDTH = 180;
   readonly RECT_HEIGHT = 80;
@@ -61,6 +62,9 @@ export class StateMachineComponent implements OnInit, AfterViewInit {
     const data = this.workflowService.getWorkflow(idToFetch);
 
     this.transitions = data.transitions;
+
+    this.currentStateId = (data as any).currentStateId || null;
+    console.log('current_state_id: ', this.currentStateId);
     // Ensure we use data.rawStates or data.states based on your service structure
     this.calculateLayout(data.states || data.states);
 

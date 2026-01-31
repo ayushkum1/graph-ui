@@ -247,3 +247,22 @@
 .edge-line {
   transition: stroke 0.2s, stroke-width 0.2s;
 }
+/* Current State Highlight */
+/* Styling for the current state shape */
+.is-current-state {
+  stroke: #e56618 !important; /* The Blue color for the glow */
+  stroke-width: 4px !important;
+  fill: #e56618 !important; /* Subtle background change */
+}
+
+.current-state-badge {
+  text-anchor: middle;
+  font-size: 11px;
+  font-weight: bold;
+  fill: #e56618;
+}
+
+/* Ensure shapes don't clip the glow */
+svg {
+  overflow: visible;
+}

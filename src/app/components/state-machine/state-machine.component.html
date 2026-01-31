@@ -6,17 +6,40 @@
 
 <div class="workflow-container" #container>
   <svg [attr.width]="svgWidth" [attr.height]="svgHeight">
-    <marker
-      id="arrow"
-      viewBox="0 0 10 10"
-      refX="10"
-      refY="5"
-      markerWidth="6"
-      markerHeight="6"
-      orient="auto"
-    >
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
-    </marker>
+    <defs>
+      <filter id="stateGlow" x="-100%" y="-100%" width="300%" height="300%">
+        <feGaussianBlur stdDeviation="15" result="blur" />
+        <feComposite
+          in="blur"
+          in2="SourceGraphic"
+          operator="out"
+          result="glowOnly"
+        />
+        <feFlood flood-color="#e56618" flood-opacity="1" result="glowColor" />
+        <feComposite
+          in="glowColor"
+          in2="glowOnly"
+          operator="in"
+          result="softGlow"
+        />
+        <feMerge>
+          <feMergeNode in="softGlow" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+
+      <marker
+        id="arrow"
+        viewBox="0 0 10 10"
+        refX="10"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto"
+      >
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
+      </marker>
+    </defs>
 
     <g
       [attr.transform]="
@@ -63,6 +86,8 @@
               ? 'state-circle state-start'
               : 'state-circle state-end'
           "
+          [class.is-current-state]="state.id === currentStateId"
+          [attr.filter]="state.id === currentStateId ? 'url(#stateGlow)' : null"
         />
 
         <rect
@@ -78,6 +103,8 @@
               ? 'state-rect-junction'
               : 'state-rect'
           "
+          [class.is-current-state]="state.id === currentStateId"
+          [attr.filter]="state.id === currentStateId ? 'url(#stateGlow)' : null"
           rx="8"
         />
 
@@ -88,6 +115,15 @@
           dominant-baseline="middle"
         >
           {{ state.name }}
+        </text>
+
+        <text
+          *ngIf="state.id === currentStateId"
+          [attr.x]="state.x"
+          [attr.y]="state.y! - (RECT_HEIGHT / 2 + 10)"
+          class="current-state-badge"
+        >
+          CURRENT STATE
         </text>
 
         <g

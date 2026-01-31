@@ -5,6 +5,7 @@ import { State, Transition, WorkflowGraph } from 'src/app/models/graph.model';
 export class WorkflowDataService {
   private workflows: Record<number, WorkflowGraph> = {
     '9': {
+      currentStateId: 98,
       states: [
         { id: 96, name: 'INITIATED', type: 'start' },
         {
@@ -466,6 +467,7 @@ export class WorkflowDataService {
     //     ]
     //   },
     1: {
+      currentStateId: null,
       states: [
         { id: 1, name: 'START', type: 'start' },
         { id: 2, name: 'FORK_HUB', type: 'normal' },
@@ -1075,6 +1077,7 @@ export class WorkflowDataService {
       ],
     },
     101: {
+      currentStateId: null,
       // Simple sub-workflow for PATH_B
       states: [
         { id: 1011, name: 'B_SUB_START', type: 'start' },
@@ -1099,6 +1102,7 @@ export class WorkflowDataService {
       ],
     },
     102: {
+      currentStateId: null,
       // Simple sub-workflow for PATH_C
       states: [
         { id: 2011, name: 'C_SUB_START', type: 'start' },

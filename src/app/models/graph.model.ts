@@ -28,4 +28,5 @@ export interface Transition {
 export interface WorkflowGraph {
   states: State[];
   transitions: Transition[];
+  currentStateId: number | null;
 }
